@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Snappfood vendor menu scraper -> CSV (category,name,description,price,image)
+Snappfood vendor menu scraper -> CSV (category,name,description,price,image,available)
 
 Setup:
     pip install playwright
@@ -12,15 +12,23 @@ Usage:
     python snappfood_scraper.py <url> --full-size-images --headed
 
 Notes:
+  * The output CSV is ACCUMULATIVE: existing rows are never deleted. Each run
+    merges the scraped items into the file (key = category + name). New items are
+    appended, items already present get their price/description/image refreshed.
+    This keeps breakfast / lunch / dinner items even after they leave the site.
+  * The `available` column is recomputed on EVERY run: 1 = the item was found on the
+    Snappfood page during this run, 0 = it is stored in the CSV but not on the page now.
   * The menu list is virtualized, so items are collected while scrolling.
   * Price = the regular price (data-product-fee), NOT the discounted price.
     Values are in Toman, exactly as shown on the site.
 """
 import argparse
 import csv
+import os
 import re
 import shutil
 import sys
+import tempfile
 import time
 
 from playwright.sync_api import sync_playwright
@@ -175,6 +183,87 @@ def scrape(url: str, headed: bool, step: int, pause: float, full_imgs: bool,
     return list(items.values())
 
 
+FIELDS = ["category", "name", "description", "price", "image", "available"]
+
+
+def item_key(row: dict) -> tuple:
+    return (row["category"], row["name"])
+
+
+def load_existing(path: str) -> list:
+    """Read the current CSV (if any) so previously collected items are preserved."""
+    if not os.path.exists(path):
+        return []
+    rows = []
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        for r in csv.DictReader(f):
+            row = {k: (r.get(k) or "").strip() for k in FIELDS}
+            if row["name"]:
+                rows.append(row)
+    return rows
+
+
+def merge_rows(existing: list, scraped: list):
+    """Merge scraped rows into existing ones without ever removing anything.
+
+    Returns (merged_rows, stats). Existing order is kept, new items are appended.
+    For items already present, non-empty scraped values replace the old ones (so
+    price changes are picked up); an empty scraped value never wipes a stored one.
+
+    `available` is recomputed from scratch: "1" for every item found in this scrape,
+    "0" for every stored item that was not found.
+    """
+    merged = {}
+    for r in existing:
+        merged.setdefault(item_key(r), r)
+
+    seen = set()
+    added = updated = 0
+    for r in scraped:
+        k = item_key(r)
+        seen.add(k)
+        old = merged.get(k)
+        if old is None:
+            merged[k] = {**r, "available": "1"}
+            added += 1
+            continue
+        new = {f: (r[f] or old[f]) for f in FIELDS if f != "available"}
+        new["available"] = old["available"]  # settled below, for every row at once
+        if new != old:
+            merged[k] = new
+            updated += 1
+
+    for k, row in merged.items():
+        row["available"] = "1" if k in seen else "0"
+
+    rows = list(merged.values())
+    available = sum(1 for r in rows if r["available"] == "1")
+    stats = {
+        "added": added,
+        "updated": updated,
+        "available": available,
+        "unavailable": len(rows) - available,
+    }
+    return rows, stats
+
+
+def write_csv(path: str, rows: list) -> None:
+    """Write atomically (temp file + rename) so a crash can't leave a half-written CSV."""
+    directory = os.path.dirname(os.path.abspath(path))
+    fd, tmp = tempfile.mkstemp(dir=directory, suffix=".tmp")
+    try:
+        # utf-8-sig so Excel shows Persian correctly; use encoding="utf-8" if you prefer
+        with os.fdopen(fd, "w", newline="", encoding="utf-8-sig") as f:
+            w = csv.DictWriter(f, fieldnames=FIELDS)
+            w.writeheader()
+            w.writerows(rows)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("url")
@@ -185,22 +274,25 @@ def main():
     ap.add_argument("--browser-path",
                     help="path to a Chrome/Chromium/Brave/Edge executable (auto-detected if omitted)")
     ap.add_argument("--min-items", type=int, default=1,
-                    help="abort WITHOUT writing the CSV if fewer items are found")
+                    help="abort WITHOUT touching the CSV if fewer items are scraped")
     ap.add_argument("--full-size-images", action="store_true",
                     help="drop the 200x201 thumbnail prefix from image URLs")
     a = ap.parse_args()
 
-    rows = scrape(a.url, a.headed, a.step, a.pause, a.full_size_images, a.browser_path)
-    if len(rows) < a.min_items:
-        sys.exit(f"Only {len(rows)} items found (min {a.min_items}); CSV not written.")
+    scraped = scrape(a.url, a.headed, a.step, a.pause, a.full_size_images, a.browser_path)
+    if len(scraped) < a.min_items:
+        sys.exit(f"Only {len(scraped)} items found (min {a.min_items}); CSV not modified.")
 
-    # utf-8-sig so Excel shows Persian correctly; use encoding="utf-8" if you prefer
-    with open(a.output, "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.DictWriter(f, fieldnames=["category", "name", "description", "price", "image"])
-        w.writeheader()
-        w.writerows(rows)
-    print(f"Saved {len(rows)} items to {a.output}")
+    existing = load_existing(a.output)
+    merged, st = merge_rows(existing, scraped)
+    write_csv(a.output, merged)
+    print(
+        f"Scraped {len(scraped)} items: {st['added']} new, {st['updated']} updated. "
+        f"Saved {len(merged)} total items to {a.output} "
+        f"({st['available']} available, {st['unavailable']} unavailable)"
+    )
 
 
 if __name__ == "__main__":
     main()
+    

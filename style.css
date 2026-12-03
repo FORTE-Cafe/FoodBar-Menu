@@ -249,11 +249,15 @@ a { color: inherit; }
     height: 100%;
     display: block;
     object-fit: cover;
+}
+
+/* Unavailable items: grayscale, colored on hover/touch */
+.food-card.is-unavailable .food-photo img {
     filter: grayscale(100%);
     transition: filter .5s ease, transform .7s cubic-bezier(.2,.7,.2,1);
 }
 
-.food-card:hover .food-photo img {
+.food-card.is-unavailable:hover .food-photo img {
     filter: grayscale(0%);
     transform: scale(1.045);
 }

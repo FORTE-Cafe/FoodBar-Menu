@@ -62,6 +62,11 @@ function escapeHTML(value = "") {
     })[char]);
 }
 
+// `available` column: "0" = not on Snappfood right now; "1" (or missing/empty) = available
+function isUnavailable(item) {
+    return String(item.available || "").trim() === "0";
+}
+
 function renderMenu(items, selectedCategory = "همه") {
     const visibleItems = selectedCategory === "همه"
     ? items
@@ -69,7 +74,7 @@ function renderMenu(items, selectedCategory = "همه") {
 
     itemCount.textContent = `${visibleItems.length} انتخاب`;
     menuGrid.innerHTML = visibleItems.map((item, index) => `
-    <article class="food-card">
+    <article class="food-card${isUnavailable(item) ? " is-unavailable" : ""}">
         <div class="food-photo">
         <img
             src="${escapeHTML(item.image)}"

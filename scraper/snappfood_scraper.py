@@ -80,6 +80,15 @@ def clean_price(s: str) -> str:
     return digits
 
 
+# Snappfood serves its own logo for items without a photo; we use our own picture instead.
+PLACEHOLDER = "assets/placeholder.svg"
+
+
+def normalize_image(url: str) -> str:
+    url = (url or "").strip()
+    return PLACEHOLDER if (not url or "placeholder-images" in url) else url
+
+
 def full_size(url: str) -> str:
     # https://cdn.snappfood.ir/200x201/cdn/... -> https://cdn.snappfood.ir/cdn/...
     return re.sub(r"(cdn\.snappfood\.ir)/\d+x\d+/", r"\1/", url)
@@ -123,6 +132,7 @@ def scrape(url: str, headed: bool, step: int, pause: float, full_imgs: bool,
                 img = r["image"]
                 if full_imgs and img:
                     img = full_size(img)
+                img = normalize_image(img)
                 items[r["id"]] = {
                     "category": clean_text(r["category"]),
                     "name": clean_text(r["name"]),
@@ -198,6 +208,7 @@ def load_existing(path: str) -> list:
     with open(path, newline="", encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
             row = {k: (r.get(k) or "").strip() for k in FIELDS}
+            row["image"] = normalize_image(row["image"])
             if row["name"]:
                 rows.append(row)
     return rows
@@ -206,7 +217,7 @@ def load_existing(path: str) -> list:
 def merge_rows(existing: list, scraped: list):
     """Merge scraped rows into existing ones without ever removing anything.
 
-    Returns (merged_rows, stats). Existing order is kept, new items are appended.
+    Returns (merged_rows, stats). Existing order is kept; rows are grouped by category.
     For items already present, non-empty scraped values replace the old ones (so
     price changes are picked up); an empty scraped value never wipes a stored one.
 
@@ -228,6 +239,9 @@ def merge_rows(existing: list, scraped: list):
             added += 1
             continue
         new = {f: (r[f] or old[f]) for f in FIELDS if f != "available"}
+        # a real photo is never replaced by the placeholder
+        if r["image"] in ("", PLACEHOLDER) and old["image"] not in ("", PLACEHOLDER):
+            new["image"] = old["image"]
         new["available"] = old["available"]  # settled below, for every row at once
         if new != old:
             merged[k] = new
@@ -236,7 +250,12 @@ def merge_rows(existing: list, scraped: list):
     for k, row in merged.items():
         row["available"] = "1" if k in seen else "0"
 
-    rows = list(merged.values())
+    # keep the file grouped by category (categories in order of first appearance),
+    # so items found later still sit next to the rest of their category
+    rank = {}
+    for row in merged.values():
+        rank.setdefault(row["category"], len(rank))
+    rows = sorted(merged.values(), key=lambda r: rank[r["category"]])
     available = sum(1 for r in rows if r["available"] == "1")
     stats = {
         "added": added,
@@ -295,4 +314,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    

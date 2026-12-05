@@ -71,13 +71,22 @@ function isUnavailable(item) {
     return String(item.available || "").trim() === "0";
 }
 
+const PLACEHOLDER = "assets/placeholder.svg";
+const imgSrc = item => (!item.image || item.image.includes("placeholder-images") ? PLACEHOLDER : item.image);
+// a broken photo falls back to our own placeholder
+addEventListener("error", e => {
+    const img = e.target;
+    if (img.tagName === "IMG" && !img.src.endsWith(PLACEHOLDER)) img.src = PLACEHOLDER;
+}, true);
+
 const money = p => (Number.isFinite(Number(p)) ? Number(p).toLocaleString("fa-IR") : String(p));
 const label = item => (isUnavailable(item) ? "فعلاً موجود نیست" : "موجود");
 
-// available items first, CSV order kept inside each group
+// "همه": grouped by category in tab order; inside a category available items come first, CSV order kept
 function visible() {
     const list = cat === "همه" ? items : items.filter(item => item.category === cat);
-    return [...list].sort((a, b) => isUnavailable(a) - isUnavailable(b));
+    const rank = item => cats.indexOf(item.category);
+    return [...list].sort((a, b) => rank(a) - rank(b) || isUnavailable(a) - isUnavailable(b));
 }
 
 function renderMenu() {
@@ -85,7 +94,7 @@ function renderMenu() {
     menuGrid.innerHTML = list.map(item => `
     <button class="card${isUnavailable(item) ? " off" : ""}" type="button" data-id="${item.id}"
         aria-label="${escapeHTML(item.name)}، ${label(item)}">
-        <div class="ph"><img src="${escapeHTML(item.image)}" alt="" loading="lazy" decoding="async" /></div>
+        <div class="ph"><img src="${escapeHTML(imgSrc(item))}" alt="" loading="lazy" decoding="async" /></div>
         <h3 class="nm">${escapeHTML(item.name)}</h3>
         <p class="ds">${escapeHTML(item.description)}</p>
         <p class="pr"><i class="st${isUnavailable(item) ? "" : " on"}"></i><span>${escapeHTML(money(item.price))} <small>تومان</small></span></p>
@@ -146,7 +155,7 @@ function openItem(id) {
     sheet.classList.toggle("off", off);
     sheet.classList.remove("out");
     sheet.style.transform = "";
-    sImg.src = item.image;
+    sImg.src = imgSrc(item);
     sImg.alt = item.name;
     $("sName").textContent = item.name;
     $("sDesc").textContent = item.description;
@@ -221,7 +230,7 @@ async function loadMenu() {
 
         const text = await response.text();
         items = parseCSV(text)
-            .filter(item => item.name && item.category && item.price && item.image)
+            .filter(item => item.name && item.category && item.price)
             .map((item, id) => ({ ...item, id }));
 
         if (!items.length) throw new Error("در فایل CSV غذای کاملی ثبت نشده است.");

@@ -11,6 +11,14 @@ const tickerTrack = document.querySelector(".ticker-track");
 tickerTrack.innerHTML = tickerTrack.innerHTML.repeat(6);
 tickerTrack.after(tickerTrack.cloneNode(true));
 
+// Fixed display order of categories (tabs and the "همه" list). Others go last, in CSV order.
+const CATEGORY_ORDER = ["صبحانه", "رژیمی", "ساندویچ", "کته", "خوراک", "سالاد", "پیتزا", "نوشیدنی", "سرویس اضافه", "سس"];
+const normCat = c => c.replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\s+/g, " ").trim();
+const catRank = c => {
+    const i = CATEGORY_ORDER.indexOf(normCat(c));
+    return i < 0 ? CATEGORY_ORDER.length : i;
+};
+
 let items = [];
 let cats = [];
 let cat = "همه";
@@ -121,7 +129,7 @@ function setCat(next) {
 }
 
 function renderFilters() {
-    cats = ["همه", ...new Set(items.map(item => item.category))];
+    cats = ["همه", ...[...new Set(items.map(item => item.category))].sort((a, b) => catRank(a) - catRank(b))];
     filters.innerHTML = cats.map(c => `
     <button type="button" data-cat="${escapeHTML(c)}" class="${c === cat ? "on" : ""}" aria-pressed="${c === cat}">${escapeHTML(c)}</button>`).join("");
 }

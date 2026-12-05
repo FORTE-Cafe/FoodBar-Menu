@@ -84,6 +84,15 @@ def clean_price(s: str) -> str:
 PLACEHOLDER = "assets/placeholder.svg"
 
 
+# Fixed display order of categories. Categories not listed here go after these,
+# in order of first appearance.
+CATEGORY_ORDER = ["صبحانه", "رژیمی", "ساندویچ", "کته", "خوراک", "سالاد", "پیتزا", "نوشیدنی", "سرویس اضافه", "سس"]
+
+
+def _norm_cat(name: str) -> str:
+    return re.sub(r"\s+", " ", name.replace("ي", "ی").replace("ك", "ک")).strip()
+
+
 def normalize_image(url: str) -> str:
     url = (url or "").strip()
     return PLACEHOLDER if (not url or "placeholder-images" in url) else url
@@ -217,7 +226,7 @@ def load_existing(path: str) -> list:
 def merge_rows(existing: list, scraped: list):
     """Merge scraped rows into existing ones without ever removing anything.
 
-    Returns (merged_rows, stats). Existing order is kept; rows are grouped by category.
+    Returns (merged_rows, stats). Existing order is kept; rows are grouped by category (CATEGORY_ORDER).
     For items already present, non-empty scraped values replace the old ones (so
     price changes are picked up); an empty scraped value never wipes a stored one.
 
@@ -250,12 +259,15 @@ def merge_rows(existing: list, scraped: list):
     for k, row in merged.items():
         row["available"] = "1" if k in seen else "0"
 
-    # keep the file grouped by category (categories in order of first appearance),
-    # so items found later still sit next to the rest of their category
-    rank = {}
+    # keep the file grouped by category, in CATEGORY_ORDER (unknown ones last)
+    fixed = {_norm_cat(c): i for i, c in enumerate(CATEGORY_ORDER)}
+    first = {}
     for row in merged.values():
-        rank.setdefault(row["category"], len(rank))
-    rows = sorted(merged.values(), key=lambda r: rank[r["category"]])
+        first.setdefault(row["category"], len(first))
+    rows = sorted(
+        merged.values(),
+        key=lambda r: (fixed.get(_norm_cat(r["category"]), len(fixed)), first[r["category"]]),
+    )
     available = sum(1 for r in rows if r["available"] == "1")
     stats = {
         "added": added,
@@ -314,4 +326,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    

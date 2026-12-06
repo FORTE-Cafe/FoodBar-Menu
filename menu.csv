@@ -1,5 +1,5 @@
 ﻿category,name,description,price,image,available
-صبحانه,سیمیت پنیر گردو,نان سیمیت، پنیر، گردو، خیار، گوجه، ریحان,320000,https://cdn.snappfood.ir/cdn/49/40/54/product_image/vendor/cef99c98d67ec131.jpg,0
+صبحانه,سیمیت پنیر گردو,نان سیمیت، پنیر، گردو، خیار، گوجه، ریحان,320000,https://cdn.snappfood.ir/cdn/49/40/54/product_image/vendor/cef99c98d67ec131.jpg,1
 صبحانه,اسکرامبل اسفناج,نان چاپاتا، تخم مرغ هم زده با اسفناج، گردو، پنیر، قارچ,420000,https://cdn.snappfood.ir/cdn/49/40/54/product_image/vendor/b456173548c801b6.jpg,1
 صبحانه,فوگاس تخم مرغ و پنیر,نان فوگاس، پنیر خامه ای، نیمرو، گردو,390000,https://cdn.snappfood.ir/cdn/49/40/54/product_image/vendor/223bb00055428a75.jpg,1
 صبحانه,اسکرامبل بیکن,نان چاپاتا، ۲عدد تخم مرغ همزده، ۳ اسلایس بیکن گوشت، روکولا، پنیر,450000,https://cdn.snappfood.ir/cdn/49/40/54/product_image/vendor/7432ec9261884ddb.jpg,1
@@ -68,7 +68,7 @@
 سس,شات سس بالزامیک,یک نفره، دست ساز، سرکه بالزامیک، پارمسان، روغن زیتون,40000,https://cdn.snappfood.ir/cdn/49/40/54/product_image/vendor/c0341f5b2c175aee.jpg,1
 سس,شات سس فتوش,یک نفره، دست ساز، رب انار، روغن زیتون، نمک، فلفل,40000,https://cdn.snappfood.ir/cdn/49/40/54/product_image/vendor/8001d86405fb3720.jpg,1
 سس,شات سس آسیایی,یک نفره، دست ساز، ارده، سویا سس، شکر قهوه ای,40000,assets/placeholder.svg,1
-تخفیف صبحانه,سیمیت پنیر گردو,نان سیمیت، پنیر، گردو، خیار، گوجه، ریحان,320000,https://cdn.snappfood.ir/cdn/49/40/54/product_image/vendor/cef99c98d67ec131.jpg,1
+تخفیف صبحانه,سیمیت پنیر گردو,نان سیمیت، پنیر، گردو، خیار، گوجه، ریحان,320000,https://cdn.snappfood.ir/cdn/49/40/54/product_image/vendor/cef99c98d67ec131.jpg,0
 تخفیف صبحانه,لقمه پنیر گردو سبزی,نان چاپاتا، پنیر، گردو، سبزی,270000,https://cdn.snappfood.ir/cdn/49/40/54/product_image/vendor/e1d717c6cce28181.jpg,1
 تخفیف صبحانه,پنیر خرما,نان چاپاتا، پنیر، گردو، خرما,270000,https://cdn.snappfood.ir/cdn/49/40/54/product_image/vendor/69a75737d3e76e0f.jpg,1
 تخفیف صبحانه,نان پنیر خیار,نان چاپاتا، پنیر لبنه، خیار، گوجه، کاهو,270000,https://cdn.snappfood.ir/cdn/49/40/54/product_image/vendor/a83a7c8cb6ac1af0.jpg,1
